@@ -251,7 +251,7 @@ io.on('connection', (socket) => {
     if (state.phase !== 'WORK') return;
     const p = state.players[socket.id];
     if (!p || p.frozen) return;
-    if (p.earnedThisRound >= 60) return;
+    if (p.earnedThisRound >= 400) return;
     p.balance += 2;
     p.earnedThisRound += 2;
     socket.emit('player_update', {
@@ -324,6 +324,20 @@ io.on('connection', (socket) => {
     const sweepUnits = Math.max(1, Math.floor(state.totalEnergy * 0.8));
     state.ticker = `🖨️ MAGIC MONEY COMPUTER: พิมพ์เงินใหม่ +$5,000 ลงประมูลกวาด ${sweepUnits}/${state.totalEnergy} หน่วยทันที!`;
     io.emit('money_printed', { amount: 5000, total: state.issuerBalance });
+    broadcastState();
+  });
+
+  socket.on('host_toggle_freeze', (targetId) => {
+    const target = state.players[targetId];
+    if (!target) return;
+    target.frozen = !target.frozen;
+    if (target.frozen) {
+      target.bid = null;
+      state.ticker = `❄️ อายัดบัญชีประเทศ "${target.name}" ($${target.balance}) — เงินยังอยู่ครบ แค่กดใช้ไม่ได้!`;
+      io.to(target.id).emit('you_are_frozen', { name: target.name, balance: target.balance });
+    } else {
+      state.ticker = `🔓 ปลดอายัดบัญชีประเทศ "${target.name}" แล้ว`;
+    }
     broadcastState();
   });
 

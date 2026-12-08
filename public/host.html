@@ -90,10 +90,45 @@
     .pchip {
       background: var(--card); border: 2px solid var(--ink); border-radius: 10px;
       padding: 7px 12px; font-size: 16px; font-weight: 800; display: flex; gap: 8px; align-items: center;
+      cursor: pointer; transition: transform 0.08s, border-color 0.12s;
     }
+    .pchip:hover { transform: translateY(-2px); border-color: var(--red); }
     .pchip.frozen { background: var(--red); color: #fff; border-color: var(--red); }
     .pchip .bal { color: var(--orange); }
     .pchip.frozen .bal { color: var(--gold); }
+
+    /* LIVE ENERGY PRICE VISUAL CHART */
+    .price-chart-box {
+      background: var(--dark); border: 2.5px solid var(--ink); border-radius: 12px;
+      padding: 12px 16px; margin-bottom: 14px; color: #fff;
+    }
+    .price-header {
+      display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;
+    }
+    .price-now { font-size: 34px; font-weight: 900; color: var(--gold); }
+    .price-delta {
+      font-size: 16px; font-weight: 900; background: var(--orange); color: #fff;
+      padding: 3px 10px; border-radius: 8px; margin-left: 8px;
+    }
+    .bars-wrap {
+      display: flex; align-items: flex-end; gap: 14px; height: 115px;
+      padding-top: 22px; border-bottom: 2px solid #555;
+    }
+    .bar-col {
+      flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end;
+    }
+    .bar-fill {
+      width: 100%; max-width: 72px; border-radius: 6px 6px 0 0;
+      background: var(--gold); transition: height 0.35s ease; min-height: 6px;
+      position: relative;
+    }
+    .bar-fill.spike { background: var(--orange); }
+    .bar-val {
+      font-size: 14px; font-weight: 900; color: #fff; margin-bottom: 4px; white-space: nowrap;
+    }
+    .bar-lbl {
+      font-size: 13px; font-weight: 700; color: #C4C6CC; margin-top: 5px;
+    }
 
     footer.controls {
       background: var(--dark); padding: 12px 24px;
@@ -160,11 +195,24 @@
       </div>
     </div>
 
-    <!-- RIGHT: LIVE COUNTRIES LEADERBOARD -->
+    <!-- RIGHT: LIVE ENERGY PRICE VISUAL + CLICK-TO-FREEZE COUNTRIES -->
     <div class="panel">
+      <div class="price-chart-box">
+        <div class="price-header">
+          <div style="font-size:15px; font-weight:800; color:#C4C6CC;">⚡ ราคาพลังงานจริง (ต่อหน่วย)</div>
+          <div>
+            <span class="price-now" id="livePriceNow">$0</span>
+            <span class="price-delta hidden" id="priceDeltaBadge">+0%</span>
+          </div>
+        </div>
+        <div class="bars-wrap" id="priceBarsWrap">
+          <div style="width:100%; text-align:center; color:#888; font-size:14px; align-self:center;">กราฟราคาพลังงานจะขึ้นสดเมื่อเริ่มประมูล</div>
+        </div>
+      </div>
+
       <h2>
-        <span>ประเทศในห้อง (เรียงตามเงินสำรอง)</span>
-        <span style="font-size:16px; color:var(--orange);" id="totalMoneyLbl">รวมทั้งห้อง: $0</span>
+        <span>ประเทศในห้อง <small style="font-size:13px; color:var(--red); font-weight:700;">(คลิกชื่อเพื่อ ❄️ อายัด / 🔓 ปลดอายัด)</small></span>
+        <span style="font-size:15px; color:var(--orange);" id="totalMoneyLbl">รวม: $0</span>
       </h2>
       <div class="player-grid" id="playerGrid"></div>
     </div>
@@ -255,9 +303,57 @@
         }
       }
 
-      // Render player chips
+      // Render Live Energy Price Visual Chart
+      const currentPrice = st.phase === 'RESULTS'
+        ? (st.lastResults?.clearingPrice || 0)
+        : (st.cutoffPrice || 0);
+      $('livePriceNow').textContent = `$${currentPrice.toLocaleString()}`;
+
+      const chartPoints = (st.history || []).map(h => ({
+        label: `รอบ ${h.round}`,
+        price: h.clearingPrice,
+        spike: h.issuerUnitsWon > 0
+      }));
+      if (st.phase === 'BID') {
+        chartPoints.push({
+          label: `รอบ ${st.round} (สด)`,
+          price: st.cutoffPrice || 0,
+          spike: st.issuerSwept
+        });
+      }
+
+      if (chartPoints.length >= 2 && chartPoints[0].price > 0) {
+        const base = chartPoints[0].price;
+        const latest = chartPoints[chartPoints.length - 1].price;
+        const pct = Math.round(((latest - base) / base) * 100);
+        const badge = $('priceDeltaBadge');
+        badge.classList.remove('hidden');
+        badge.textContent = pct >= 0 ? `+${pct.toLocaleString()}%` : `${pct}%`;
+      } else {
+        $('priceDeltaBadge').classList.add('hidden');
+      }
+
+      if (chartPoints.length > 0) {
+        const maxP = Math.max(10, ...chartPoints.map(c => c.price));
+        $('priceBarsWrap').innerHTML = chartPoints.map(c => {
+          const hPct = Math.max(8, Math.round((c.price / maxP) * 100));
+          return `
+            <div class="bar-col">
+              <div class="bar-val">$${c.price.toLocaleString()}</div>
+              <div class="bar-fill ${c.spike ? 'spike' : ''}" style="height:${hPct}%;"></div>
+              <div class="bar-lbl">${c.label}</div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        $('priceBarsWrap').innerHTML = `<div style="width:100%; text-align:center; color:#888; font-size:14px; align-self:center;">กราฟราคาพลังงานจะขึ้นสดเมื่อเริ่มประมูล</div>`;
+      }
+
+      // Render clickable player chips (click to freeze / unfreeze!)
       $('playerGrid').innerHTML = st.players.map((p, idx) => `
-        <div class="pchip ${p.frozen ? 'frozen' : ''}">
+        <div class="pchip ${p.frozen ? 'frozen' : ''}"
+             title="${p.frozen ? 'คลิกเพื่อปลดอายัด' : 'คลิกเพื่ออายัดบัญชีประเทศนี้'}"
+             onclick="socket.emit('host_toggle_freeze', '${p.id}')">
           <span>#${idx + 1} ${p.name}</span>
           <span class="bal">$${p.balance}</span>
           <span>⚡${p.energy}</span>
