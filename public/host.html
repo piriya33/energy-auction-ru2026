@@ -94,6 +94,8 @@
     }
     .pchip:hover { transform: translateY(-2px); border-color: var(--red); }
     .pchip.frozen { background: var(--red); color: #fff; border-color: var(--red); }
+    .pchip.powered { border-color: var(--green); background: #EAF6EF; }
+    .pchip.blackout { border-color: #9A9DA3; background: #E9E6DF; opacity: 0.78; }
     .pchip .bal { color: var(--orange); }
     .pchip.frozen .bal { color: var(--gold); }
 
@@ -359,17 +361,22 @@
         $('priceBarsWrap').innerHTML = `<div style="width:100%; text-align:center; color:#888; font-size:14px; align-self:center;">กราฟราคาพลังงานจะขึ้นสดเมื่อเริ่มประมูล</div>`;
       }
 
-      // Render clickable player chips (click to freeze / unfreeze!)
-      $('playerGrid').innerHTML = st.players.map((p, idx) => `
-        <div class="pchip ${p.frozen ? 'frozen' : ''}"
+      // Render clickable player chips (click to freeze / unfreeze! Shows ⚡ Powered vs 🕯️ Blackout)
+      $('playerGrid').innerHTML = st.players.map((p, idx) => {
+        const powerCls = p.frozen ? 'frozen' : (p.hasPower === true ? 'powered' : (p.hasPower === false ? 'blackout' : ''));
+        const powerTag = p.hasPower === true ? '⚡2x' : (p.hasPower === false ? '🕯️ไฟดับ' : '');
+        return `
+        <div class="pchip ${powerCls}"
              title="${p.frozen ? 'คลิกเพื่อปลดอายัด' : 'คลิกเพื่ออายัดบัญชีประเทศนี้'}"
              onclick="socket.emit('host_toggle_freeze', '${p.id}')">
           <span>#${idx + 1} ${p.name}</span>
           <span class="bal">$${p.balance}</span>
           <span>⚡${p.energy}</span>
+          ${powerTag ? `<span style="font-size:13px;">${powerTag}</span>` : ''}
           ${p.frozen ? '<span>🔒</span>' : (p.hasBid ? `<span>🔨$${p.bid}</span>` : '')}
         </div>
-      `).join('');
+      `;
+      }).join('');
     });
   </script>
 </body>

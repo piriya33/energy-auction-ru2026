@@ -94,6 +94,11 @@ function buildOrderBook() {
   return entries;
 }
 
+function getTapValue(p) {
+  if (state.round <= 1) return 2; // Round 1: everyone starts equal ($2/tap)
+  return p.hasPower ? 4 : 1;      // Won Energy -> 2x Boom ($4/tap) | Missed Energy -> Blackout ($1/tap)
+}
+
 function getPublicPlayers() {
   return Object.values(state.players)
     .map(p => ({
@@ -102,11 +107,13 @@ function getPublicPlayers() {
       balance: p.balance,
       earnedThisRound: p.earnedThisRound,
       energy: p.energy,
+      hasPower: p.hasPower,
+      tapValue: getTapValue(p),
       hasBid: p.bid !== null && p.bid > 0,
       bid: p.bid,
       frozen: p.frozen
     }))
-    .sort((a, b) => b.balance - a.balance);
+    .sort((a, b) => b.energy - a.energy || b.balance - a.balance);
 }
 
 function broadcastState() {
@@ -175,6 +182,7 @@ function resolveAuction() {
 
   let issuerUnits = 0;
   const studentWinners = [];
+  const winnerIds = new Set();
 
   winners.forEach(w => {
     if (w.isIssuer) {
@@ -185,9 +193,17 @@ function resolveAuction() {
       if (p) {
         p.balance = Math.max(0, p.balance - w.amount);
         p.energy += 1;
+        winnerIds.add(p.id);
         studentWinners.push({ name: p.name, amount: w.amount });
       }
     }
+  });
+
+  // Update power status for NEXT round (Winners get 2x boom, Losers suffer Blackout!)
+  let blackoutCount = 0;
+  Object.values(state.players).forEach(p => {
+    p.hasPower = winnerIds.has(p.id);
+    if (!p.hasPower) blackoutCount += 1;
   });
 
   state.issuerUnitsWon = issuerUnits;
@@ -203,6 +219,7 @@ function resolveAuction() {
     highestBid: winners.length > 0 ? winners[0].amount : 0,
     issuerUnitsWon: issuerUnits,
     studentUnitsWon: studentWinners.length,
+    blackoutCount,
     studentWinners,
     frozenNames,
     issuerPrinted: state.issuerPrintedTotal > 0
@@ -212,9 +229,9 @@ function resolveAuction() {
   state.history.push(summary);
 
   if (issuerUnits > 0) {
-    state.ticker = `⚡ ผู้ออกเงินสำรองกวาดพลังงานไป ${issuerUnits}/${state.totalEnergy} หน่วย! ราคาพุ่งเป็น $${clearingPrice}/หน่วย`;
+    state.ticker = `⚡ ผู้ออกเงินสำรองกวาดไป ${issuerUnits}/${state.totalEnergy} หน่วย! ราคาพุ่ง $${clearingPrice} — อีก ${blackoutCount} ประเทศไฟดับขาดพลังงาน!`;
   } else {
-    state.ticker = `✅ ปิดประมูลรอบ ${state.round} — ราคาพลังงานที่ชนะต่ำสุด: $${clearingPrice}/หน่วย`;
+    state.ticker = `✅ ปิดรอบ ${state.round} ราคา $${clearingPrice} — ผู้ชนะ ${studentWinners.length} ประเทศได้โบนัสผลิต 2x รอบหน้า (${blackoutCount} ประเทศไฟดับเหลือ 0.5x)`;
   }
 
   broadcastState();
@@ -236,6 +253,7 @@ io.on('connection', (socket) => {
         balance: 0,
         earnedThisRound: 0,
         energy: 0,
+        hasPower: null,
         bid: null,
         bidTime: null,
         frozen: false
@@ -251,13 +269,17 @@ io.on('connection', (socket) => {
     if (state.phase !== 'WORK') return;
     const p = state.players[socket.id];
     if (!p || p.frozen) return;
-    if (p.earnedThisRound >= 400) return;
-    p.balance += 2;
-    p.earnedThisRound += 2;
+    const tv = getTapValue(p);
+    const maxCap = tv * 120;
+    if (p.earnedThisRound >= maxCap) return;
+    p.balance += tv;
+    p.earnedThisRound += tv;
     socket.emit('player_update', {
       balance: p.balance,
       earnedThisRound: p.earnedThisRound,
       energy: p.energy,
+      hasPower: p.hasPower,
+      tapValue: tv,
       frozen: p.frozen
     });
   });
@@ -373,6 +395,7 @@ io.on('connection', (socket) => {
         balance: 0,
         earnedThisRound: 0,
         energy: 0,
+        hasPower: null,
         bid: null,
         bidTime: null,
         frozen: false

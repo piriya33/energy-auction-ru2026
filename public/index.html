@@ -142,10 +142,10 @@
       <!-- WORK PHASE -->
       <div class="card hidden" id="workBox" style="text-align:center;">
         <div class="timer-big" id="workTimer">15s</div>
-        <div style="font-weight:800; font-size:16px;">กดรัวๆ เพื่อผลิตสินค้าจริงหาเงินสำรอง!</div>
+        <div class="status-banner idle" id="powerStatusBanner">กำลังผลิตปกติ ($2 / กด)</div>
         <button class="work-btn" id="workBtn">
           ทำงาน!
-          <small>+$2 ต่อการกด</small>
+          <small id="workBtnSub">+$2 ต่อการกด</small>
         </button>
         <div style="font-size:15px; font-weight:700; color:#5A5D62;">
           รอบนี้หาได้แล้ว: <span id="earnedTxt" style="color:var(--orange);">$0</span>
@@ -279,6 +279,22 @@
       } else if (st.phase === 'WORK') {
         $('workBox').classList.remove('hidden');
         $('workTimer').textContent = `${st.timeLeft}s`;
+        const tv = me ? me.tapValue : 2;
+        $('workBtnSub').textContent = `+$${tv} ต่อการกด`;
+        const pb = $('powerStatusBanner');
+        if (st.round <= 1) {
+          pb.className = 'status-banner idle';
+          pb.textContent = 'รอบที่ 1: ทุกประเทศเริ่มต้นเท่ากัน ($2 / กด)';
+          $('workBtn').style.background = 'var(--orange)';
+        } else if (me && me.hasPower) {
+          pb.className = 'status-banner win';
+          pb.textContent = '⚡ มีพลังงานจากรอบก่อน! โบนัสผลิต 2x ($4 / กด)';
+          $('workBtn').style.background = 'var(--green)';
+        } else {
+          pb.className = 'status-banner lose';
+          pb.textContent = '🕯️ ประเทศขาดพลังงาน (ไฟดับ)! ผลิตได้แค่ 0.5x ($1 / กด)';
+          $('workBtn').style.background = '#7A7D85';
+        }
       } else if (st.phase === 'BID') {
         $('bidBox').classList.remove('hidden');
         $('bidTimer').textContent = `${st.timeLeft}s`;
@@ -312,11 +328,11 @@
         $('resPrice').textContent = `$${st.lastResults.clearingPrice}`;
         const won = st.lastResults.studentWinners.some(w => w.name === myName);
         if (won) {
-          $('resMsg').innerHTML = `🎉 <b>ประเทศคุณประมูลชนะ!</b> ได้พลังงานจริง +1 หน่วย`;
+          $('resMsg').innerHTML = `🎉 <b>ประเทศคุณประมูลชนะ!</b><br>ได้พลังงานจริง +1 หน่วย → รอบหน้าผลิตไวขึ้น <b>2 เท่า ($4/กด)!</b>`;
         } else if (st.lastResults.issuerUnitsWon > 0) {
-          $('resMsg').innerHTML = `😱 <b>ประมูลสู้ไม่ไหว!</b> ผู้ออกเงินสำรองพิมพ์เงินกวาดไป ${st.lastResults.issuerUnitsWon}/${st.lastResults.totalEnergy} หน่วย`;
+          $('resMsg').innerHTML = `😱 <b>ประมูลสู้ไม่ไหว! ประเทศคุณไฟดับ!</b><br>ผู้ออกเงินสำรองกวาดไป ${st.lastResults.issuerUnitsWon}/${st.lastResults.totalEnergy} หน่วย → รอบหน้ากำลังผลิตตกเหลือ <b>$1/กด</b>`;
         } else {
-          $('resMsg').innerHTML = `รอบนี้ยังไม่ได้พลังงาน เตรียมตัวลุยรอบถัดไป!`;
+          $('resMsg').innerHTML = `🕯️ <b>ไม่ได้พลังงาน — ประเทศคุณไฟดับ!</b><br>รอบหน้ากำลังผลิตจะตกเหลือ <b>0.5x ($1/กด)</b> ต้องรีบแย่งซื้อคืนให้ได้!`;
         }
       }
     });
