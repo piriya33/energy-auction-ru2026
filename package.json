@@ -1,0 +1,14 @@
+{
+  "name": "energy-auction-game",
+  "version": "1.0.0",
+  "description": "The Energy Auction — Live Classroom Monetary Sovereignty Simulation",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}

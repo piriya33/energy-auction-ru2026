@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>The Energy Auction — จอโปรเจกเตอร์ผู้บรรยาย</title>
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --ink: #26282B;
+      --dark: #2B2D30;
+      --orange: #F28C28;
+      --gold: #F4CE46;
+      --red: #C9332B;
+      --card: #F1ECE2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Leelawadee UI", "Sarabun", system-ui, sans-serif;
+      background: var(--bg); color: var(--ink);
+      height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    header {
+      background: var(--dark); color: #fff; padding: 14px 32px;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 5px solid var(--orange);
+    }
+    .title { font-size: 28px; font-weight: 900; }
+    .title span { color: var(--orange); }
+    .meta { display: flex; gap: 22px; font-size: 20px; font-weight: 800; align-items: center; }
+    .badge { background: var(--orange); color: #fff; padding: 6px 16px; border-radius: 8px; }
+    .badge.gold { background: var(--gold); color: var(--ink); }
+
+    .ticker-bar {
+      background: var(--card); border-bottom: 2px solid #D6D0C4;
+      padding: 12px 32px; font-size: 22px; font-weight: 800; color: var(--ink);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .timer-pill {
+      background: var(--orange); color: #fff; padding: 4px 18px; border-radius: 10px;
+      font-size: 26px; font-weight: 900; min-width: 90px; text-align: center;
+    }
+
+    main {
+      flex: 1; padding: 22px 32px; display: grid;
+      grid-template-columns: 1.15fr 1fr; gap: 28px; overflow: hidden;
+    }
+    .panel {
+      background: #fff; border: 3px solid var(--ink); border-radius: 18px;
+      padding: 22px 26px; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .panel.dark { background: var(--dark); color: #fff; border-color: var(--orange); }
+    .panel h2 { margin: 0 0 14px; font-size: 24px; }
+
+    .qr-wrap {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      flex: 1; text-align: center;
+    }
+    .qr-wrap img { width: 280px; height: 280px; border: 4px solid var(--ink); border-radius: 14px; }
+    .join-url {
+      margin-top: 14px; font-size: 22px; font-weight: 900; color: var(--orange);
+      background: var(--card); padding: 8px 18px; border-radius: 10px;
+    }
+
+    .player-grid {
+      display: flex; flex-wrap: wrap; gap: 10px; overflow-y: auto; align-content: flex-start;
+    }
+    .pchip {
+      background: var(--card); border: 2px solid var(--ink); border-radius: 10px;
+      padding: 8px 14px; font-size: 17px; font-weight: 800; display: flex; gap: 8px; align-items: center;
+    }
+    .pchip.frozen { background: var(--red); color: #fff; border-color: var(--red); }
+    .pchip .bal { color: var(--orange); }
+    .pchip.frozen .bal { color: var(--gold); }
+
+    .issuer-box {
+      background: #36393E; border: 3px solid var(--orange); border-radius: 14px;
+      padding: 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .issuer-amt { font-size: 46px; font-weight: 900; color: var(--gold); }
+
+    .result-big {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card); border: 2.5px solid var(--ink); border-radius: 14px;
+      padding: 16px; text-align: center;
+    }
+    .stat-card .num { font-size: 46px; font-weight: 900; color: var(--orange); }
+    .stat-card .lbl { font-size: 16px; font-weight: 800; color: #5A5D62; }
+
+    footer.controls {
+      background: var(--dark); padding: 14px 28px;
+      display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+      border-top: 3px solid #44474C;
+    }
+    .cbtn {
+      padding: 12px 20px; font-size: 17px; font-weight: 800; border: none;
+      border-radius: 10px; cursor: pointer; color: #fff; background: #4A4D54;
+    }
+    .cbtn.primary { background: var(--orange); }
+    .cbtn.magic { background: #D97706; border: 2px solid var(--gold); }
+    .cbtn.freeze { background: var(--red); }
+    .cbtn.green { background: #1E7A4C; }
+    .cbtn:hover { filter: brightness(1.1); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">⚡ THE ENERGY <span>AUCTION</span></div>
+    <div class="meta">
+      <div>รอบที่ <span id="roundNum">1</span></div>
+      <div class="badge gold">ผู้เล่น: <span id="pCount">0</span> ประเทศ</div>
+      <div class="badge">พลังงานมีจำกัด: 10 หน่วย</div>
+    </div>
+  </header>
+
+  <div class="ticker-bar">
+    <div id="tickerTxt">สแกน QR เพื่อเข้าร่วมเกม</div>
+    <div class="timer-pill" id="timerPill">--</div>
+  </div>
+
+  <main>
+    <!-- LEFT: LOBBY QR OR LIVE AUCTION STATUS -->
+    <div class="panel" id="leftPanel">
+      <div class="qr-wrap" id="qrSection">
+        <h2 style="font-size:28px; margin-bottom:14px;">สแกน QR เข้าห้องเกม</h2>
+        <img id="qrImg" alt="QR Code" />
+        <div class="join-url" id="joinUrlTxt">กำลังโหลดลิงก์...</div>
+      </div>
+
+      <div id="liveSection" class="hidden" style="display:flex; flex-direction:column; height:100%;">
+        <h2 id="liveTitle">สถานการณ์ปัจจุบัน</h2>
+        <div class="issuer-box">
+          <div>
+            <div style="font-size:15px; color:#C4C6CC; font-weight:700;">🏛️ ผู้ออกเงินสำรอง (Magic Money Computer)</div>
+            <div style="font-size:18px; color:#fff; font-weight:800;" id="issuerNote">ยังไม่ได้พิมพ์เงินเพิ่ม</div>
+          </div>
+          <div class="issuer-amt" id="issuerBal">$0</div>
+        </div>
+
+        <div class="result-big" id="liveMetrics">
+          <div class="stat-card">
+            <div class="num" id="studentTotalMoney">$0</div>
+            <div class="lbl">เงินรวมทั้งห้อง (จากการทำงานจริง)</div>
+          </div>
+          <div class="stat-card">
+            <div class="num" id="bidsSubmitted">0</div>
+            <div class="lbl">ประเทศที่ยื่นประมูลแล้ว</div>
+          </div>
+        </div>
+
+        <div id="resultsSummary" class="hidden" style="background:var(--card); border:2.5px solid var(--orange); border-radius:14px; padding:16px; flex:1; overflow-y:auto;">
+          <div style="font-size:20px; font-weight:900; margin-bottom:8px;" id="resHeadline"></div>
+          <div id="resWinnersList" style="font-size:17px; line-height:1.6;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: LIVE COUNTRIES LEADERBOARD -->
+    <div class="panel">
+      <h2>ประเทศในห้อง (เรียงตามเงินสำรอง)</h2>
+      <div class="player-grid" id="playerGrid"></div>
+    </div>
+  </main>
+
+  <footer class="controls">
+    <button class="cbtn primary" onclick="socket.emit('host_start_work')">▶ 1. เริ่มรอบทำงาน (15 วิ)</button>
+    <button class="cbtn green" onclick="socket.emit('host_open_bid')">🔨 2. เปิดประมูล (20 วิ)</button>
+    <button class="cbtn" onclick="socket.emit('host_resolve_now')">📊 ปิดประมูลและเฉลยทันที</button>
+    <button class="cbtn magic" onclick="socket.emit('host_print_money')">🖨️ +$5,000 เสกหนี้ & กวาดตลาด!</button>
+    <button class="cbtn freeze" onclick="socket.emit('host_freeze_top')">❄️ อายัดบัญชีอันดับ 1</button>
+    <button class="cbtn" onclick="socket.emit('host_unfreeze_all')">🔓 ปลดอายัด</button>
+    <button class="cbtn" onclick="socket.emit('host_reset')">↺ รีเซ็ตเกม</button>
+  </footer>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const $ = id => document.getElementById(id);
+
+    // Load QR for current origin automatically
+    const joinUrl = window.location.origin;
+    fetch(`/api/qr?url=${encodeURIComponent(joinUrl)}`)
+      .then(r => r.json())
+      .then(d => {
+        $('qrImg').src = d.dataUrl;
+        $('joinUrlTxt').textContent = d.url;
+      });
+
+    socket.on('tick', (t) => {
+      $('timerPill').textContent = `${t}s`;
+    });
+
+    socket.on('state', (st) => {
+      $('roundNum').textContent = st.round;
+      $('pCount').textContent = st.playerCount;
+      $('tickerTxt').textContent = st.ticker;
+      $('timerPill').textContent = st.timeLeft > 0 ? `${st.timeLeft}s` : st.phase;
+      $('issuerBal').textContent = `$${st.issuerBalance.toLocaleString()}`;
+      $('issuerNote').textContent = st.issuerPrintedTotal > 0
+        ? `พิมพ์เงินสะสมแล้ว $${st.issuerPrintedTotal.toLocaleString()} (เตรียมกวาดพลังงาน 8/10 หน่วย)`
+        : 'ยังไม่ใช้ Magic Money Computer';
+      $('studentTotalMoney').textContent = `$${st.totalStudentMoney.toLocaleString()}`;
+      $('bidsSubmitted').textContent = `${st.totalBidsCount} / ${st.playerCount}`;
+
+      if (st.phase === 'LOBBY') {
+        $('qrSection').classList.remove('hidden');
+        $('liveSection').classList.add('hidden');
+      } else {
+        $('qrSection').classList.add('hidden');
+        $('liveSection').classList.remove('hidden');
+      }
+
+      if (st.phase === 'RESULTS' && st.lastResults) {
+        $('resultsSummary').classList.remove('hidden');
+        const r = st.lastResults;
+        $('resHeadline').innerHTML = r.issuerUnitsWon > 0
+          ? `🔥 ราคาพลังงานพุ่งเป็น <span style="color:var(--orange);">$${r.clearingPrice}/หน่วย</span> — ผู้ออกเงินสำรองกวาดไป ${r.issuerUnitsWon}/10 หน่วย!`
+          : `✅ ราคาพลังงานที่ชนะต่ำสุด: <span style="color:var(--orange);">$${r.clearingPrice}/หน่วย</span> (${r.studentUnitsWon} ประเทศชนะ)`;
+        const listHtml = r.studentWinners.map(w => `• <b>${w.name}</b> ชนะที่ $${w.amount}`).join('<br>');
+        $('resWinnersList').innerHTML = listHtml || '<i>ไม่มีประเทศใดประมูลชนะในรอบนี้</i>';
+      } else {
+        $('resultsSummary').classList.add('hidden');
+      }
+
+      // Render player chips
+      $('playerGrid').innerHTML = st.players.map((p, idx) => `
+        <div class="pchip ${p.frozen ? 'frozen' : ''}">
+          <span>#${idx + 1} ${p.name}</span>
+          <span class="bal">$${p.balance}</span>
+          <span>⚡${p.energy}</span>
+          ${p.frozen ? '<span>🔒</span>' : (p.hasBid ? '<span>✅</span>' : '')}
+        </div>
+      `).join('');
+    });
+  </script>
+</body>
+</html>
