@@ -33,9 +33,8 @@ app.get('/api/qr', async (req, res) => {
 // ============================================================================
 // GAME STATE
 // ============================================================================
-const TOTAL_ENERGY_PER_ROUND = 10;
 const WORK_DURATION_SEC = 15;
-const BID_DURATION_SEC = 20;
+const BID_DURATION_SEC = 25;
 
 let timerInterval = null;
 
@@ -44,20 +43,56 @@ function createInitialState() {
     phase: 'LOBBY', // LOBBY | WORK | BID | RESULTS
     round: 1,
     timeLeft: 0,
-    totalEnergy: TOTAL_ENERGY_PER_ROUND,
+    totalEnergy: 10, // Host can toggle 5 / 10 / 20 units
     issuerBalance: 0,
     issuerPrintedTotal: 0,
     issuerSwept: false,
     issuerBidPrice: 0,
     issuerUnitsWon: 0,
     ticker: 'สแกน QR เพื่อสร้างประเทศของคุณและเข้าร่วมห้อง',
-    players: {}, // socketId -> { id, name, balance, earnedThisRound, energy, bid, frozen }
-    history: [], // per-round summary
+    players: {}, // socketId -> { id, name, balance, earnedThisRound, energy, bid, bidTime, frozen }
+    history: [],
     lastResults: null
   };
 }
 
 let state = createInitialState();
+
+// Build live sorted order book (visible during BID and RESULTS!)
+function buildOrderBook() {
+  const entries = [];
+
+  if (state.issuerSwept && state.issuerBalance >= 400) {
+    const sweepUnits = Math.max(1, Math.floor(state.totalEnergy * 0.8)); // Sweeps 80% of supply (e.g. 8/10)
+    const bidPerUnit = Math.floor(state.issuerBalance / sweepUnits);
+    state.issuerBidPrice = bidPerUnit;
+    for (let i = 0; i < sweepUnits; i++) {
+      entries.push({
+        isIssuer: true,
+        id: `ISSUER_${i}`,
+        name: `🏛️ ผู้ออกเงินสำรอง #${i + 1}`,
+        amount: bidPerUnit,
+        bidTime: 0
+      });
+    }
+  }
+
+  Object.values(state.players).forEach(p => {
+    if (!p.frozen && p.bid !== null && p.bid > 0 && p.bid <= p.balance) {
+      entries.push({
+        isIssuer: false,
+        id: p.id,
+        name: p.name,
+        amount: p.bid,
+        bidTime: p.bidTime || Date.now()
+      });
+    }
+  });
+
+  // Highest bid first; earlier timestamp breaks ties
+  entries.sort((a, b) => b.amount - a.amount || a.bidTime - b.bidTime);
+  return entries;
+}
 
 function getPublicPlayers() {
   return Object.values(state.players)
@@ -67,8 +102,8 @@ function getPublicPlayers() {
       balance: p.balance,
       earnedThisRound: p.earnedThisRound,
       energy: p.energy,
-      hasBid: p.bid !== null,
-      bid: state.phase === 'RESULTS' ? p.bid : null,
+      hasBid: p.bid !== null && p.bid > 0,
+      bid: p.bid,
       frozen: p.frozen
     }))
     .sort((a, b) => b.balance - a.balance);
@@ -78,6 +113,12 @@ function broadcastState() {
   const playersList = getPublicPlayers();
   const totalStudentMoney = playersList.reduce((acc, p) => acc + p.balance, 0);
   const totalBidsCount = playersList.filter(p => p.hasBid).length;
+
+  const orderBook = (state.phase === 'BID' || state.phase === 'RESULTS') ? buildOrderBook() : [];
+  const cutoffIndex = state.totalEnergy - 1;
+  const cutoffPrice = orderBook.length >= state.totalEnergy
+    ? orderBook[cutoffIndex].amount
+    : (orderBook.length > 0 ? orderBook[orderBook.length - 1].amount : 0);
 
   io.emit('state', {
     phase: state.phase,
@@ -93,6 +134,8 @@ function broadcastState() {
     playerCount: playersList.length,
     totalStudentMoney,
     totalBidsCount,
+    cutoffPrice,
+    orderBook: orderBook.slice(0, state.totalEnergy + 6), // Top winning slots + runners-up
     players: playersList,
     history: state.history,
     lastResults: state.lastResults
@@ -126,45 +169,13 @@ function resolveAuction() {
   clearTimer();
   state.phase = 'RESULTS';
 
-  const unitsAvailable = state.totalEnergy;
-  let remainingUnits = unitsAvailable;
-  let issuerUnits = 0;
-
-  // Build bid pool
-  const bids = [];
-
-  if (state.issuerSwept && state.issuerBalance >= 400) {
-    const sweepUnits = Math.min(8, unitsAvailable);
-    const bidPerUnit = Math.floor(state.issuerBalance / sweepUnits);
-    state.issuerBidPrice = bidPerUnit;
-    for (let i = 0; i < sweepUnits; i++) {
-      bids.push({
-        isIssuer: true,
-        id: 'ISSUER',
-        name: '🏛️ ผู้ออกเงินสำรอง (Magic Money)',
-        amount: bidPerUnit
-      });
-    }
-  }
-
-  Object.values(state.players).forEach(p => {
-    if (!p.frozen && p.bid !== null && p.bid > 0 && p.bid <= p.balance) {
-      bids.push({
-        isIssuer: false,
-        id: p.id,
-        name: p.name,
-        amount: p.bid
-      });
-    }
-  });
-
-  // Sort highest bid first
-  bids.sort((a, b) => b.amount - a.amount);
-
-  const winners = bids.slice(0, remainingUnits);
+  const orderBook = buildOrderBook();
+  const winners = orderBook.slice(0, state.totalEnergy);
   const clearingPrice = winners.length > 0 ? winners[winners.length - 1].amount : 0;
 
+  let issuerUnits = 0;
   const studentWinners = [];
+
   winners.forEach(w => {
     if (w.isIssuer) {
       issuerUnits += 1;
@@ -187,6 +198,7 @@ function resolveAuction() {
 
   const summary = {
     round: state.round,
+    totalEnergy: state.totalEnergy,
     clearingPrice,
     highestBid: winners.length > 0 ? winners[0].amount : 0,
     issuerUnitsWon: issuerUnits,
@@ -200,7 +212,7 @@ function resolveAuction() {
   state.history.push(summary);
 
   if (issuerUnits > 0) {
-    state.ticker = `⚡ ผู้ออกเงินสำรองกวาดพลังงานไป ${issuerUnits}/${unitsAvailable} หน่วย! ราคาพุ่งเป็น $${clearingPrice}/หน่วย`;
+    state.ticker = `⚡ ผู้ออกเงินสำรองกวาดพลังงานไป ${issuerUnits}/${state.totalEnergy} หน่วย! ราคาพุ่งเป็น $${clearingPrice}/หน่วย`;
   } else {
     state.ticker = `✅ ปิดประมูลรอบ ${state.round} — ราคาพลังงานที่ชนะต่ำสุด: $${clearingPrice}/หน่วย`;
   }
@@ -212,7 +224,6 @@ function resolveAuction() {
 // SOCKET EVENTS
 // ============================================================================
 io.on('connection', (socket) => {
-  // Send immediate state
   broadcastState();
 
   socket.on('join', (rawName) => {
@@ -226,6 +237,7 @@ io.on('connection', (socket) => {
         earnedThisRound: 0,
         energy: 0,
         bid: null,
+        bidTime: null,
         frozen: false
       };
     } else {
@@ -235,12 +247,10 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Student taps to work (real labor)
   socket.on('work_tap', () => {
     if (state.phase !== 'WORK') return;
     const p = state.players[socket.id];
     if (!p || p.frozen) return;
-    // Cap per round so autoclickers can't break the demo ($60 max/round)
     if (p.earnedThisRound >= 60) return;
     p.balance += 2;
     p.earnedThisRound += 2;
@@ -252,19 +262,28 @@ io.on('connection', (socket) => {
     });
   });
 
-  // Student submits bid
+  // Live bidding: students can raise their offer anytime before timer hits 0!
   socket.on('submit_bid', (amount) => {
     if (state.phase !== 'BID') return;
     const p = state.players[socket.id];
     if (!p || p.frozen) return;
     const val = Math.floor(Number(amount));
-    if (isNaN(val) || val < 0 || val > p.balance) return;
+    if (isNaN(val) || val <= 0 || val > p.balance) return;
     p.bid = val;
+    p.bidTime = Date.now();
     socket.emit('bid_accepted', val);
     broadcastState();
   });
 
   // ---------------- HOST CONTROLS ----------------
+  socket.on('host_set_energy', (count) => {
+    const n = parseInt(count, 10);
+    if ([3, 5, 10, 20].includes(n)) {
+      state.totalEnergy = n;
+      broadcastState();
+    }
+  });
+
   socket.on('host_start_work', () => {
     clearTimer();
     if (state.phase === 'RESULTS') {
@@ -277,11 +296,12 @@ io.on('connection', (socket) => {
     Object.values(state.players).forEach(p => {
       p.earnedThisRound = 0;
       p.bid = null;
+      p.bidTime = null;
     });
-    state.ticker = `รอบที่ ${state.round}: กดทำงานรัวๆ เพื่อผลิตสินค้าและสะสมเงินสำรอง! (${WORK_DURATION_SEC} วินาที)`;
+    state.ticker = `รอบที่ ${state.round}: กดทำงานรัวๆ เพื่อผลิตสินค้าจริงหาเงินสำรอง! (${WORK_DURATION_SEC} วินาที)`;
     startCountdown(WORK_DURATION_SEC, () => {
       state.phase = 'BID';
-      state.ticker = `หมดเวลาทำงาน! เปิดประมูลพลังงานจริง ${state.totalEnergy} หน่วย (${BID_DURATION_SEC} วินาที)`;
+      state.ticker = `🔥 เปิดประมูลสด! พลังงานมีแค่ ${state.totalEnergy} หน่วย — เกทับกันได้จนกว่าจะหมดเวลา!`;
       startCountdown(BID_DURATION_SEC, () => {
         resolveAuction();
       });
@@ -291,7 +311,7 @@ io.on('connection', (socket) => {
   socket.on('host_open_bid', () => {
     clearTimer();
     state.phase = 'BID';
-    state.ticker = `เปิดประมูลพลังงานจริง ${state.totalEnergy} หน่วย! ใส่ราคาที่ยอมจ่ายได้เลย`;
+    state.ticker = `🔥 เปิดประมูลสด! พลังงานมีแค่ ${state.totalEnergy} หน่วย — เกทับกันได้จนกว่าจะหมดเวลา!`;
     startCountdown(BID_DURATION_SEC, () => {
       resolveAuction();
     });
@@ -301,7 +321,8 @@ io.on('connection', (socket) => {
     state.issuerBalance += 5000;
     state.issuerPrintedTotal += 5000;
     state.issuerSwept = true;
-    state.ticker = '🖨️ MAGIC MONEY COMPUTER: ผู้ออกเงินสำรองเสกหนี้พิมพ์เงินใหม่ +$5,000 เข้าสู่ระบบ!';
+    const sweepUnits = Math.max(1, Math.floor(state.totalEnergy * 0.8));
+    state.ticker = `🖨️ MAGIC MONEY COMPUTER: พิมพ์เงินใหม่ +$5,000 ลงประมูลกวาด ${sweepUnits}/${state.totalEnergy} หน่วยทันที!`;
     io.emit('money_printed', { amount: 5000, total: state.issuerBalance });
     broadcastState();
   });
@@ -340,10 +361,13 @@ io.on('connection', (socket) => {
         earnedThisRound: 0,
         energy: 0,
         bid: null,
+        bidTime: null,
         frozen: false
       };
     });
+    const oldEnergy = state.totalEnergy;
     state = createInitialState();
+    state.totalEnergy = oldEnergy;
     state.players = keepPlayers;
     broadcastState();
   });
@@ -356,7 +380,6 @@ io.on('connection', (socket) => {
   });
 });
 
-// Periodically sync work progress to projector during WORK phase
 setInterval(() => {
   if (state.phase === 'WORK') {
     broadcastState();

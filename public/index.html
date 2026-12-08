@@ -12,6 +12,7 @@
       --orange: #F28C28;
       --gold: #F4CE46;
       --red: #C9332B;
+      --green: #1E7A4C;
       --card: #F1ECE2;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -21,73 +22,81 @@
       min-height: 100vh; display: flex; flex-direction: column;
     }
     .topbar {
-      background: var(--dark); color: #fff; padding: 14px 18px;
+      background: var(--dark); color: #fff; padding: 12px 16px;
       display: flex; justify-content: space-between; align-items: center;
       border-bottom: 4px solid var(--orange);
     }
-    .brand { font-weight: 800; font-size: 16px; letter-spacing: 0.3px; }
+    .brand { font-weight: 800; font-size: 16px; }
     .brand span { color: var(--orange); }
-    .stats { display: flex; gap: 12px; font-weight: 800; font-size: 16px; }
+    .stats { display: flex; gap: 10px; font-weight: 800; font-size: 15px; }
     .pill { background: rgba(255,255,255,0.12); padding: 4px 10px; border-radius: 8px; }
     .pill.money { color: var(--gold); }
     .pill.energy { color: #7EE787; }
 
     .main {
-      flex: 1; padding: 20px 18px; max-width: 480px; width: 100%;
+      flex: 1; padding: 16px; max-width: 480px; width: 100%;
       margin: 0 auto; display: flex; flex-direction: column; justify-content: center;
     }
     .card {
       background: #fff; border: 2.5px solid var(--ink); border-radius: 16px;
-      padding: 22px; box-shadow: 0 6px 0 var(--ink);
+      padding: 18px; box-shadow: 0 6px 0 var(--ink);
     }
-    h1 { margin: 0 0 8px; font-size: 26px; }
-    p.sub { margin: 0 0 18px; color: #5A5D62; font-size: 15px; line-height: 1.5; }
+    h1 { margin: 0 0 8px; font-size: 23px; }
+    p.sub { margin: 0 0 14px; color: #5A5D62; font-size: 14px; line-height: 1.5; }
 
     input[type="text"], input[type="number"] {
-      width: 100%; padding: 14px 16px; font-size: 18px; font-weight: 700;
-      border: 2.5px solid var(--ink); border-radius: 12px; margin-bottom: 14px;
+      width: 100%; padding: 12px 14px; font-size: 18px; font-weight: 700;
+      border: 2.5px solid var(--ink); border-radius: 12px; margin-bottom: 12px;
       background: var(--bg); color: var(--ink);
     }
     .btn {
-      width: 100%; padding: 16px; font-size: 20px; font-weight: 800;
-      border: none; border-radius: 14px; cursor: pointer;
-      background: var(--orange); color: #fff; box-shadow: 0 5px 0 #B86112;
+      width: 100%; padding: 14px; font-size: 18px; font-weight: 800;
+      border: none; border-radius: 12px; cursor: pointer;
+      background: var(--orange); color: #fff; box-shadow: 0 4px 0 #B86112;
       transition: transform 0.06s;
     }
-    .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #B86112; }
-    .btn.dark { background: var(--dark); box-shadow: 0 5px 0 #151618; }
-    .btn.disabled { opacity: 0.45; pointer-events: none; }
+    .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #B86112; }
+    .btn.outbid { background: var(--dark); box-shadow: 0 4px 0 #151618; margin-bottom: 10px; color: var(--gold); }
 
     .work-btn {
-      width: 230px; height: 230px; border-radius: 50%; margin: 16px auto;
+      width: 220px; height: 220px; border-radius: 50%; margin: 14px auto;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: var(--orange); color: #fff; border: 5px solid var(--ink);
       box-shadow: 0 10px 0 var(--ink); font-size: 26px; font-weight: 900;
-      cursor: pointer; user-select: none; transition: transform 0.05s;
+      cursor: pointer; user-select: none;
     }
     .work-btn:active { transform: scale(0.94) translateY(6px); box-shadow: 0 4px 0 var(--ink); }
-    .work-btn small { font-size: 15px; font-weight: 700; opacity: 0.95; margin-top: 6px; }
+    .work-btn small { font-size: 15px; font-weight: 700; margin-top: 6px; }
 
-    .timer-big {
-      text-align: center; font-size: 46px; font-weight: 900; color: var(--orange);
-      margin-bottom: 4px;
-    }
+    .timer-big { text-align: center; font-size: 38px; font-weight: 900; color: var(--orange); margin-bottom: 4px; }
     .ticker {
       background: var(--card); border-left: 5px solid var(--orange);
-      padding: 10px 14px; font-size: 14px; font-weight: 700; border-radius: 8px;
-      margin-bottom: 16px;
+      padding: 9px 12px; font-size: 13px; font-weight: 700; border-radius: 8px;
+      margin-bottom: 12px;
     }
-    .quick-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .live-book {
+      background: var(--bg); border: 2px solid #D6D0C4; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 12px; font-size: 14px;
+    }
+    .status-banner {
+      padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 15px;
+      text-align: center; margin-bottom: 10px;
+    }
+    .status-banner.win { background: #E6F4EC; color: var(--green); border: 2px solid var(--green); }
+    .status-banner.lose { background: #FDECEB; color: var(--red); border: 2px solid var(--red); }
+    .status-banner.idle { background: var(--card); color: var(--ink); }
+
+    .quick-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
     .qbtn {
-      padding: 10px 4px; font-size: 15px; font-weight: 800; border-radius: 10px;
+      padding: 9px 4px; font-size: 14px; font-weight: 800; border-radius: 8px;
       border: 2px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer;
     }
     .frozen-screen {
       background: var(--dark); color: #fff; border: 4px solid var(--red);
       border-radius: 18px; padding: 28px 20px; text-align: center;
     }
-    .frozen-screen h2 { color: #FF6B6B; font-size: 28px; margin: 10px 0; }
-    .frozen-bal { font-size: 42px; font-weight: 900; color: var(--gold); margin: 14px 0; }
+    .frozen-screen h2 { color: #FF6B6B; font-size: 26px; margin: 10px 0; }
+    .frozen-bal { font-size: 40px; font-weight: 900; color: var(--gold); margin: 14px 0; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -104,7 +113,7 @@
     <!-- JOIN SCREEN -->
     <div class="card" id="joinView">
       <h1>ตั้งชื่อประเทศของคุณ</h1>
-      <p class="sub">ทำงานหาเงินสำรอง แล้วนำมาประมูลแย่งซื้อ “พลังงานจริง” ที่มีจำกัดเพียง 10 หน่วยทั้งห้อง</p>
+      <p class="sub">ทำงานหาเงินสำรอง แล้วประมูลแข่งแบบสดๆ เพื่อแย่งซื้อ “พลังงานจริง” ที่มีจำนวนจำกัด!</p>
       <input type="text" id="nameInput" placeholder="เช่น ไทยแลนด์, รามคำแหง..." maxlength="22" />
       <button class="btn" id="joinBtn">เข้าสู่ห้องเกม</button>
     </div>
@@ -115,10 +124,10 @@
 
       <!-- FROZEN OVERLAY -->
       <div class="frozen-screen hidden" id="frozenView">
-        <div style="font-size:56px;">🔒</div>
+        <div style="font-size:52px;">🔒</div>
         <h2>บัญชีของคุณถูกอายัดชั่วคราว!</h2>
         <div class="frozen-bal" id="frozenBal">$0</div>
-        <p style="font-size:17px; line-height:1.6; color:#E2E4E9;">
+        <p style="font-size:16px; line-height:1.6; color:#E2E4E9;">
           “เงินของคุณยังอยู่ครบทุกหน่วยครับ...<br><b>แค่กดใช้ไม่ได้</b>”
         </p>
       </div>
@@ -126,7 +135,7 @@
       <!-- LOBBY -->
       <div class="card hidden" id="lobbyBox" style="text-align:center;">
         <h1 id="welcomeName">ยินดีต้อนรับ</h1>
-        <p class="sub">เตรียมนิ้วให้พร้อม! รออาจารย์กดเริ่มรอบที่ 1 บนจอใหญ่</p>
+        <p class="sub">เตรียมนิ้วให้พร้อม! รออาจารย์กดเริ่มรอบบนจอใหญ่</p>
         <div style="font-size:48px;">🏛️</div>
       </div>
 
@@ -138,33 +147,42 @@
           ทำงาน!
           <small>+$2 ต่อการกด</small>
         </button>
-        <div style="font-size:16px; font-weight:700; color:#5A5D62;">
+        <div style="font-size:15px; font-weight:700; color:#5A5D62;">
           รอบนี้หาได้แล้ว: <span id="earnedTxt" style="color:var(--orange);">$0</span>
         </div>
       </div>
 
-      <!-- BID PHASE -->
+      <!-- LIVE BID PHASE -->
       <div class="card hidden" id="bidBox">
-        <div class="timer-big" id="bidTimer">20s</div>
-        <h1 style="font-size:22px; text-align:center;">ประมูลพลังงานจริง (มีแค่ 10 หน่วย!)</h1>
-        <p class="sub" style="text-align:center;">เงินที่มีตอนนี้: <b id="bidAvail">$0</b> — ใส่ราคาที่ยอมจ่าย (ผู้ให้ราคาสูงสุด 10 อันดับชนะ)</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <div style="font-weight:900; font-size:16px;">🔨 ประมูลสด (<span id="bidUnitsLbl">10</span> หน่วย)</div>
+          <div class="timer-big" id="bidTimer" style="font-size:28px; margin:0;">25s</div>
+        </div>
+
+        <div class="status-banner idle" id="myBidRankBanner">ยังไม่ได้ยื่นราคา</div>
+
+        <div class="live-book" id="miniOrderBook">
+          ราคาต่ำสุดที่ติดอันดับชนะตอนนี้: <b style="color:var(--orange); font-size:18px;" id="cutoffTxt">$0</b>
+        </div>
+
+        <button class="btn outbid" id="quickOutbidBtn">⚡ เกทับอันดับสุดท้าย (+$2)</button>
+
         <div class="quick-row">
           <button class="qbtn" onclick="setPct(0.25)">25%</button>
           <button class="qbtn" onclick="setPct(0.5)">50%</button>
           <button class="qbtn" onclick="setPct(0.75)">75%</button>
-          <button class="qbtn" onclick="setPct(1.0)">หมดหน้าตัก!</button>
+          <button class="qbtn" onclick="setPct(1.0)">หมดหน้าตัก</button>
         </div>
-        <input type="number" id="bidInput" min="0" placeholder="ใส่จำนวนเงิน ($)" />
-        <button class="btn" id="bidSubmitBtn">ยื่นราคาประมูล!</button>
-        <div id="bidStatus" style="text-align:center; margin-top:12px; font-weight:800; color:#1E7A4C;"></div>
+        <input type="number" id="bidInput" min="1" placeholder="ใส่ราคาประมูล ($)" />
+        <button class="btn" id="bidSubmitBtn">ยื่น / ขยับราคาประมูล!</button>
       </div>
 
       <!-- RESULTS PHASE -->
       <div class="card hidden" id="resultBox" style="text-align:center;">
-        <h1 style="font-size:24px;">ผลประมูลรอบที่ <span id="resRound">1</span></h1>
-        <div style="font-size:15px; color:#5A5D62; margin-bottom:10px;">ราคาพลังงานที่ชนะต่ำสุด (Clearing Price)</div>
+        <h1>ผลประมูลรอบที่ <span id="resRound">1</span></h1>
+        <div style="font-size:14px; color:#5A5D62; margin-bottom:8px;">ราคาพลังงานที่ชนะต่ำสุด (Clearing Price)</div>
         <div style="font-size:46px; font-weight:900; color:var(--orange); margin-bottom:12px;" id="resPrice">$0</div>
-        <div id="resMsg" style="font-size:17px; font-weight:700; line-height:1.5; background:var(--card); padding:14px; border-radius:12px;"></div>
+        <div id="resMsg" style="font-size:16px; font-weight:700; line-height:1.5; background:var(--card); padding:14px; border-radius:12px;"></div>
       </div>
     </div>
   </div>
@@ -177,6 +195,7 @@
     let myBalance = 0;
     let myEnergy = 0;
     let myFrozen = false;
+    let latestCutoff = 0;
 
     const $ = id => document.getElementById(id);
 
@@ -209,20 +228,23 @@
     });
 
     function setPct(pct) {
-      $('bidInput').value = Math.floor(myBalance * pct);
+      $('bidInput').value = Math.max(1, Math.floor(myBalance * pct));
     }
+
+    $('quickOutbidBtn').onclick = () => {
+      const target = Math.min(myBalance, Math.max(2, latestCutoff + 2));
+      if (target <= 0) return alert('คุณยังไม่มีเงินในบัญชีครับ');
+      $('bidInput').value = target;
+      socket.emit('submit_bid', target);
+    };
 
     $('bidSubmitBtn').onclick = () => {
       const v = parseInt($('bidInput').value, 10);
-      if (isNaN(v) || v < 0 || v > myBalance) {
-        return alert(`ใส่ตัวเลขระหว่าง 0 ถึง ${myBalance} ครับ`);
+      if (isNaN(v) || v <= 0 || v > myBalance) {
+        return alert(`ใส่ตัวเลขระหว่าง 1 ถึง ${myBalance} ครับ`);
       }
       socket.emit('submit_bid', v);
     };
-
-    socket.on('bid_accepted', (val) => {
-      $('bidStatus').textContent = `✅ ยื่นประมูลที่ $${val} เรียบร้อยแล้ว!`;
-    });
 
     socket.on('tick', (t) => {
       $('workTimer').textContent = `${t}s`;
@@ -232,6 +254,7 @@
     socket.on('state', (st) => {
       if (!myId) return;
       $('tickerBox').textContent = st.ticker;
+      latestCutoff = st.cutoffPrice || 0;
 
       const me = st.players.find(p => p.id === myId);
       if (me) {
@@ -240,7 +263,6 @@
         myFrozen = me.frozen;
         $('balPill').textContent = `$${myBalance}`;
         $('engPill').textContent = `⚡${myEnergy}`;
-        $('bidAvail').textContent = `$${myBalance}`;
         $('earnedTxt').textContent = `$${me.earnedThisRound}`;
       }
 
@@ -257,10 +279,33 @@
       } else if (st.phase === 'WORK') {
         $('workBox').classList.remove('hidden');
         $('workTimer').textContent = `${st.timeLeft}s`;
-        $('bidStatus').textContent = '';
       } else if (st.phase === 'BID') {
         $('bidBox').classList.remove('hidden');
         $('bidTimer').textContent = `${st.timeLeft}s`;
+        $('bidUnitsLbl').textContent = st.totalEnergy;
+        $('cutoffTxt').textContent = `$${latestCutoff}`;
+
+        // Update quick outbid button text
+        const nextBid = Math.min(myBalance, Math.max(2, latestCutoff + 2));
+        if (latestCutoff >= myBalance && myBalance > 0) {
+          $('quickOutbidBtn').textContent = `😱 ราคาพุ่งเกินเงินที่มี ($${myBalance}) แล้ว!`;
+        } else {
+          $('quickOutbidBtn').textContent = `⚡ เกทับอันดับสุดท้ายทันที ($${nextBid})`;
+        }
+
+        // Check my rank in live orderBook
+        const idx = (st.orderBook || []).findIndex(e => e.id === myId);
+        const banner = $('myBidRankBanner');
+        if (idx >= 0 && idx < st.totalEnergy) {
+          banner.className = 'status-banner win';
+          banner.textContent = `✅ กำลังชนะ! อันดับ #${idx + 1} / ${st.totalEnergy} (ยื่น $${me.bid})`;
+        } else if (me && me.bid) {
+          banner.className = 'status-banner lose';
+          banner.textContent = `⚠️ โดนแซงตกอันดับแล้ว! (ยื่น $${me.bid} · ต้องเกิน $${latestCutoff})`;
+        } else {
+          banner.className = 'status-banner idle';
+          banner.textContent = `ยังไม่ได้ยื่นราคา (มีเงิน $${myBalance})`;
+        }
       } else if (st.phase === 'RESULTS' && st.lastResults) {
         $('resultBox').classList.remove('hidden');
         $('resRound').textContent = st.lastResults.round;
@@ -269,7 +314,7 @@
         if (won) {
           $('resMsg').innerHTML = `🎉 <b>ประเทศคุณประมูลชนะ!</b> ได้พลังงานจริง +1 หน่วย`;
         } else if (st.lastResults.issuerUnitsWon > 0) {
-          $('resMsg').innerHTML = `😱 <b>ประมูลไม่ทัน!</b> ผู้ออกเงินสำรองพิมพ์เงินกวาดพลังงานไป ${st.lastResults.issuerUnitsWon}/10 หน่วย`;
+          $('resMsg').innerHTML = `😱 <b>ประมูลสู้ไม่ไหว!</b> ผู้ออกเงินสำรองพิมพ์เงินกวาดไป ${st.lastResults.issuerUnitsWon}/${st.lastResults.totalEnergy} หน่วย`;
         } else {
           $('resMsg').innerHTML = `รอบนี้ยังไม่ได้พลังงาน เตรียมตัวลุยรอบถัดไป!`;
         }
