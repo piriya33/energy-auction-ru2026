@@ -246,6 +246,17 @@
       socket.emit('submit_bid', v);
     };
 
+    socket.on('you_are_frozen', (data) => {
+      myFrozen = true;
+      if (data && typeof data.balance === 'number') {
+        myBalance = data.balance;
+      }
+      $('balPill').textContent = `$${myBalance}`;
+      $('frozenBal').textContent = `$${myBalance}`;
+      ['lobbyBox', 'workBox', 'bidBox', 'resultBox'].forEach(id => $(id).classList.add('hidden'));
+      $('frozenView').classList.remove('hidden');
+    });
+
     socket.on('tick', (t) => {
       $('workTimer').textContent = `${t}s`;
       $('bidTimer').textContent = `${t}s`;

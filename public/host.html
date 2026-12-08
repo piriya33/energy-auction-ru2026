@@ -231,7 +231,7 @@
     <button class="cbtn primary" onclick="socket.emit('host_start_work')">▶ 1. เริ่มทำงาน (15 วิ)</button>
     <button class="cbtn green" onclick="socket.emit('host_open_bid')">🔨 2. เปิดประมูลสด (25 วิ)</button>
     <button class="cbtn" onclick="socket.emit('host_resolve_now')">📊 ปิดประมูลทันที</button>
-    <button class="cbtn" id="issuerEnterBtn" title="Shortcut: กดปุ่ม P บนคีย์บอร์ด" onclick="socket.emit('host_print_money')">🏛️ เข้าร่วมประมูล (+$5,000)</button>
+    <button class="cbtn" id="issuerEnterBtn" title="Shortcut: กดปุ่ม P บนคีย์บอร์ด (กดซ้ำเพื่อประมูลเพิ่มทีละหน่วย)" onclick="socket.emit('host_print_money')">🏛️ ประมูล +1 หน่วย (กด P)</button>
     <button class="cbtn" onclick="socket.emit('host_unfreeze_all')">🔓 ปลดอายัดทั้งหมด</button>
     <button class="cbtn" onclick="socket.emit('host_reset')">↺ รีเซ็ต</button>
   </footer>
@@ -267,10 +267,10 @@
       $('energySel').value = String(st.totalEnergy);
       $('tickerTxt').textContent = st.ticker;
       $('timerPill').textContent = st.timeLeft > 0 ? `${st.timeLeft}s` : st.phase;
-      $('issuerBal').textContent = `$${st.issuerBalance.toLocaleString()}`;
+      $('issuerBal').textContent = `$${st.issuerPrintedTotal.toLocaleString()}`;
       if (st.issuerPrintedTotal > 0 || st.issuerSwept) {
         $('issuerBox').classList.remove('hidden');
-        $('issuerNote').textContent = `ยอดออกเงินสะสม: $${st.issuerPrintedTotal.toLocaleString()}`;
+        $('issuerNote').textContent = `กำลังประมูล ${st.issuerBidsCount || 0} หน่วย · เงินที่สร้างใหม่สะสม`;
       } else {
         $('issuerBox').classList.add('hidden');
       }
