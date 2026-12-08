@@ -321,8 +321,7 @@ io.on('connection', (socket) => {
     state.issuerBalance += 5000;
     state.issuerPrintedTotal += 5000;
     state.issuerSwept = true;
-    const sweepUnits = Math.max(1, Math.floor(state.totalEnergy * 0.8));
-    state.ticker = `🖨️ MAGIC MONEY COMPUTER: พิมพ์เงินใหม่ +$5,000 ลงประมูลกวาด ${sweepUnits}/${state.totalEnergy} หน่วยทันที!`;
+    state.ticker = `🏛️ ผู้ออกเงินสำรองเข้าร่วมประมูลพลังงาน (วงเงินพร้อมใช้: $${state.issuerBalance.toLocaleString()})`;
     io.emit('money_printed', { amount: 5000, total: state.issuerBalance });
     broadcastState();
   });
